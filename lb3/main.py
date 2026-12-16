@@ -12,9 +12,9 @@ class MooreMachine:
         }
         self.outputs = {
             "R": "Горит красный",
-            "Y": "Горит жёлтый",
-            "G": "Горит зелёный",
-            "B": "Мигает зелёный"
+            "Y": "Горит желтый",
+            "G": "Горит зеленый",
+            "B": "Мигает зеленый"
         }
 
     def process(self, event):
@@ -24,19 +24,18 @@ class MooreMachine:
         return self.outputs[self.state]
 
 
-# Шаг 4. Автомат Мили
 class MealyMachine:
     def __init__(self):
         self.state = "R"
         self.transitions = {
-            "R": {"таймер": ("Y", "Горит жёлтый"),
-                  "кнопка": ("B", "Мигает зелёный")},
-            "Y": {"таймер": ("G", "Горит зелёный"),
-                  "кнопка": ("B", "Мигает зелёный")},
+            "R": {"таймер": ("Y", "Горит желтый"),
+                  "кнопка": ("B", "Мигает зеленый")},
+            "Y": {"таймер": ("G", "Горит зеленый"),
+                  "кнопка": ("B", "Мигает зеленый")},
             "G": {"таймер": ("R", "Горит красный"),
-                  "кнопка": ("G", "Горит зелёный")},
-            "B": {"таймер": ("G", "Горит зелёный"),
-                  "кнопка": ("B", "Мигает зелёный")}
+                  "кнопка": ("G", "Горит зеленый")},
+            "B": {"таймер": ("G", "Горит зеленый"),
+                  "кнопка": ("B", "Мигает зеленый")}
         }
 
     def process(self, event):
@@ -46,10 +45,11 @@ class MealyMachine:
 
 
 def compare_machines():
-    pattern = ["кнопка", "кнопка", "таймер", "кнопка",
+    pattern = ["таймер", "кнопка", "таймер", "кнопка",
                "таймер", "таймер", "кнопка", "таймер",
                "таймер", "таймер", "таймер", "таймер"]
     events = (pattern * 1000)[:10000]
+
     moore = MooreMachine()
     mealy = MealyMachine()
 
@@ -66,8 +66,8 @@ def compare_machines():
         mealy_results.append(mealy.process(event))
     mealy_time = time.perf_counter() - start
 
-    print("Время автомата Мура:", round(moore_time, 6), "сек.")
-    print("Время автомата Мили:", round(mealy_time, 6), "сек.")
+    print("Время работы автомата Мура:", round(moore_time, 6), "с")
+    print("Время работы автомата Мили:", round(mealy_time, 6), "с")
     print("Результаты совпадают:", moore_results == mealy_results)
     if moore_time < mealy_time:
         print("Автомат Мура быстрее")
@@ -75,22 +75,24 @@ def compare_machines():
         print("Автомат Мили быстрее")
     else:
         print("Время одинаковое")
-        
 
-def markov(word):
+
+def markov(word, verbose=True):
     rules = [
         ("RT", "Y"), ("RK", "B"),
         ("YT", "G"), ("YK", "B"),
         ("GT", "R"), ("GK", "G"),
         ("BT", "G"), ("BK", "B")
     ]
-    print("Начальная строка:", word)
+    if verbose:
+        print("Начальная строка:", word)
     while True:
         found = False
         for rule in rules:
             if rule[0] in word:
                 word = word.replace(rule[0], rule[1], 1)
-                print(rule[0], "->", rule[1], ":", word)
+                if verbose:
+                    print(f"{rule[0]} -> {rule[1]}: {word}")
                 found = True
                 break
         if not found:
@@ -98,23 +100,42 @@ def markov(word):
     return word
 
 
-if __name__ == "__main__":
-    events = ["таймер", "кнопка", "таймер", "таймер"]
+def run_example(events, number):
+    print(f"Пример {number}: {events}")
+    print("Автоматы:")
     moore = MooreMachine()
     mealy = MealyMachine()
-    print("Входные сигналы: ", ", ".join(events))
-    print("Автомат Мура")
-    print(moore.get_output())
-    for event in events:
+    print(f"Начальное состояние: {moore.state}, выход: '{moore.get_output()}'")
+
+    for i, event in enumerate(events, 1):
+        before = moore.state
         moore.process(event)
-        print(moore.get_output())
-    print("\nАвтомат Мили")
-    for event in events:
-        print(mealy.process(event))
-    print("\nСравнение")
-    compare_machines()
-    print("\nАлгоритм Маркова")
-    result = markov("RTKTT")
-    outputs = MooreMachine().outputs
-    print("Конечное состояние:", result)
-    print("Выходное действие:", outputs[result])
+        after = moore.state
+        moore_out = moore.get_output()
+        mealy_out = mealy.process(event)
+
+        # Переходы у Мура и Мили совпадают, поэтому показываем один переход
+        print(f"Шаг {i}: событие '{event}': {before} -> {after}; выход: '{moore_out}'")
+
+    print(f"Конечное состояние: {moore.state}, выход: '{moore.get_output()}'")
+
+    print("Алгоритм Маркова:")
+    markov_word = "R" + "".join("T" if e == "таймер" else "K" for e in events)
+    final_state = markov(markov_word, verbose=True)
+    markov_result = MooreMachine().outputs[final_state]
+    print(f"Конечное состояние: {final_state}, выход: '{markov_result}'")
+    print()
+
+
+print("Результаты измерений:")
+compare_machines()
+print("\nРезультаты работы двух автоматов и алгоритма Маркова на примерах:")
+examples = [
+    ["таймер", "таймер", "таймер"],
+    ["кнопка"],
+    ["кнопка", "таймер"],
+    ["таймер", "кнопка", "таймер", "таймер"],
+    ["таймер", "таймер", "кнопка", "кнопка", "таймер"]
+]
+for i, example in enumerate(examples, start=1):
+    run_example(example, i)
