@@ -114,8 +114,7 @@ def run_example(events, number):
         moore_out = moore.get_output()
         mealy_out = mealy.process(event)
 
-        # Переходы у Мура и Мили совпадают, поэтому показываем один переход
-        print(f"Шаг {i}: событие '{event}': {before} -> {after}; выход: '{moore_out}'")
+        print(f"Шаг {i}: событие '{event}': {before} -> {after}; выход: '{mealy_out}'")
 
     print(f"Конечное состояние: {moore.state}, выход: '{moore.get_output()}'")
 
